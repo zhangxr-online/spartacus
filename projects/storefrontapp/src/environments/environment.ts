@@ -41,4 +41,10 @@ export const environment: Environment = {
   myAccountV2: buildProcess.env.CX_MY_ACCOUNT_V2 ?? false,
   s4Service: buildProcess.env.CX_S4_SERVICE ?? false,
   punchout: buildProcess.env.CX_PUNCHOUT ?? false,
+  // POC: IAS OIDC 配置 - 不要提交到 Git
+  ias: {
+    issuer: 'https://cxholidaysdev.accounts400.ondemand.com',
+    clientId: '044fe27c-b459-469d-926f-cbb8aa966d56',
+    clientSecret: 'Db3u?gCXblg:qyIWN.HvxoErROoa6@o]',
+  },
 };

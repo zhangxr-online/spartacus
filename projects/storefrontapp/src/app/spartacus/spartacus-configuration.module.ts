@@ -16,7 +16,7 @@ import {
   translationsJa,
   translationsZh,
 } from '@spartacus/assets';
-import { provideConfig, provideConfigFactory } from '@spartacus/core';
+import { AuthConfig, provideConfig, provideConfigFactory } from '@spartacus/core';
 import {
   defaultCmsContentProviders,
   layoutConfigFactory,
@@ -67,6 +67,42 @@ const spartacusChannelSpecificConfigurationProviders = environment.b2b
     }),
 
     spartacusChannelSpecificConfigurationProviders,
+
+    // POC: IAS OIDC SSO 配置
+    // 当 environment.ias 存在时，覆盖默认的 Commerce OAuth 配置
+    ...(environment.ias
+      ? [
+          provideConfig(<AuthConfig>{
+            authentication: {
+              // 指向 IAS 而不是 Commerce authorizationserver
+              baseUrl: environment.ias.issuer,
+              client_id: environment.ias.clientId,
+              client_secret: environment.ias.clientSecret,
+              // IAS OIDC 标准端点（相对路径，自动拼接 baseUrl）
+              tokenEndpoint: '/oauth2/token',
+              loginUrl: '/oauth2/authorize',
+              revokeEndpoint: '/oauth2/logout',
+              userinfoEndpoint: '/oauth2/userinfo',
+              // 关闭 Commerce 特有配置，IAS 不需要
+              sendAuthHeaderOnRevoke: false,
+              useClientTokens: false,
+              // 清除 Commerce 自定义登录页（使用 IAS 登录页）
+              customLoginPage: undefined,
+              // 开启标准 OIDC 模式
+              OAuthLibConfig: {
+                issuer: environment.ias.issuer,
+                scope: 'openid profile email',
+                responseType: 'code',
+                disablePKCE: false,
+                oidc: true,
+                strictDiscoveryDocumentValidation: false,
+                skipIssuerCheck: false,
+                clearHashAfterLogin: true,
+              },
+            },
+          }),
+        ]
+      : []),
   ],
 })
 export class SpartacusConfigurationModule {}
