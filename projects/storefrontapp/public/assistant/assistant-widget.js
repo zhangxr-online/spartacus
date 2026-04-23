@@ -32,7 +32,7 @@
 
   class AssistantWidget extends HTMLElement {
     static get observedAttributes() {
-      return ['mode', 'api-url', 'skill', 'title', 'theme-color', 'show-unread-count', 'auto-bubble-show-up'];
+      return ['mode', 'api-url', 'auth-url', 'client-id', 'client-secret', 'skill', 'title', 'theme-color', 'show-unread-count', 'auto-bubble-show-up'];
     }
 
     connectedCallback() {
@@ -51,22 +51,28 @@
     }
 
     _config() {
-      return {
-        mode: this.getAttribute('mode') || 'fab',
-        apiUrl: this.getAttribute('api-url') || '',
-        skill: this.getAttribute('skill') || 'merchandising-assistant',
-        title: this.getAttribute('title') || 'Virtual Assistant',
-        themeColor: this.getAttribute('theme-color') || '#0064d9',
-        showUnreadCount: this.getAttribute('show-unread-count') === 'true',
+      const configs = {
+        mode:            this.getAttribute('mode')          || 'fab',
+        apiUrl:          this.getAttribute('api-url')       || '',
+        authUrl:         this.getAttribute('auth-url')      || 'https://appfnddev.accounts400.ondemand.com/oauth2/token',
+        clientId:        this.getAttribute('client-id')     || '8634ee6e-64a7-43b2-a7cf-5678d06e2ee9',
+        clientSecret:    this.getAttribute('client-secret') || '6T_HepeT4=Z]jbzyQbvzU3hlColS-ZwmN',
+        skill:           this.getAttribute('skill')         || 'shopping-assistant',
+        title:           this.getAttribute('title')         || 'Virtual Assistant',
+        themeColor:      this.getAttribute('theme-color')   || '#0064d9',
+        showUnreadCount:  this.getAttribute('show-unread-count')   === 'true',
         autoBubbleShowUp: this.getAttribute('auto-bubble-show-up') !== 'false',
       };
+      console.log('AssistantWidget config:', configs);
+      return configs;
     }
 
     _frameUrl(cfg) {
       const url = new URL('assistant-frame.html', baseUrl);
-      url.searchParams.set('apiUrl', cfg.apiUrl);
-      url.searchParams.set('skill', cfg.skill);
-      url.searchParams.set('title', cfg.title);
+      url.searchParams.set('apiUrl',     cfg.apiUrl);
+      url.searchParams.set('authUrl',    cfg.authUrl);
+      url.searchParams.set('skill',      cfg.skill);
+      url.searchParams.set('title',      cfg.title);
       url.searchParams.set('themeColor', cfg.themeColor);
       return url.toString();
     }
@@ -441,6 +447,16 @@
       this._relayToFrame = (payload) => {
         iframe.contentWindow?.postMessage(payload, frameOrigin);
       };
+
+      // Deliver credentials via postMessage after iframe loads — keeps them out of the URL
+      if (cfg.clientId || cfg.clientSecret) {
+        iframe.addEventListener('load', () => {
+          iframe.contentWindow?.postMessage(
+            { type: 'assistant-config', clientId: cfg.clientId, clientSecret: cfg.clientSecret },
+            frameOrigin
+          );
+        }, { once: true });
+      }
 
       // Click outside closes panel.
       // Must use composedPath() — e.target is retargeted to the host element

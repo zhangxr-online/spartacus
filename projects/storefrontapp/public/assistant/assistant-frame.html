@@ -462,6 +462,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+  <script src="assistant-service.js"></script>
   <script>
   // ── Template registry (module-level — template scripts call registerTemplate) ──
   const TEMPLATES = {};
@@ -519,6 +520,9 @@
 
     // ── Inbound: parent widget injects a prompt to auto-send ─────────────
     window.addEventListener('message', (e) => {
+      if (e.data?.type === 'assistant-config') {
+        globalThis.AssistantService?.init(e.data);
+      }
       if (e.data?.type === 'assistant-prompt' && typeof e.data.prompt === 'string' && e.data.prompt) {
         inputEl.value = e.data.prompt;
         send();
@@ -624,12 +628,31 @@
       }
     }
 
-    // ── Send via Angular AgentService (postMessage delegation) ───────────
+    // ── Send: standalone (AssistantService) or delegate to Angular ───────
     async function sendStreaming(text) {
       appendThinking();
       setLoading(true);
-      // Delegate to the Angular app — reply arrives via 'assistant-inject-response'
-      window.parent.postMessage({ type: 'assistant-send', message: text, contextId }, '*');
+
+      if (globalThis.AssistantService?.isReady()) {
+        console.log('[AssistantWidget] Mode: standalone — calling Kyma agent directly via AssistantService');
+        try {
+          const reply = await globalThis.AssistantService.call(text, contextId);
+          const thinking = msgList.querySelector('.thinking')?.closest('.msg-row');
+          if (thinking) thinking.remove();
+          setLoading(false);
+          if (reply.reply) appendBubble(reply.reply, 'agent');
+          if (reply.contextId) contextId = reply.contextId;
+        } catch (err) {
+          const thinking = msgList.querySelector('.thinking')?.closest('.msg-row');
+          if (thinking) thinking.remove();
+          setLoading(false);
+          appendBubble(`Error: ${err.message}`, 'error');
+        }
+      } else {
+        console.log('[AssistantWidget] Mode: delegated — forwarding to Angular AgentService via postMessage');
+        // Delegate to the Angular app — reply arrives via 'assistant-inject-response'
+        window.parent.postMessage({ type: 'assistant-send', message: text, contextId }, '*');
+      }
     }
 
     // ── Send ──────────────────────────────────────────────────────────────

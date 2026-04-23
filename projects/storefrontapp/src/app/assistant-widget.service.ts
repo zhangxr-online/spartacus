@@ -67,7 +67,8 @@ export class AssistantWidgetService implements OnDestroy {
     }
     const el = this.document.getElementById('cx-assistant-widget');
     if (el) {
-      el.setAttribute('api-url', environment.assistantApiUrl);
+      el.setAttribute('client-id',     environment.agentClientId);
+      el.setAttribute('client-secret', environment.agentClientSecret);
       el.addEventListener('assistant-send', this.agentSendListener);
     }
     this.windowRef.nativeWindow?.addEventListener('cart:abandoned', this.abandonmentListener);
