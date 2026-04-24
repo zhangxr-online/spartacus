@@ -358,10 +358,11 @@
     .template-card-footer    { padding: 10px 14px; font-size: 0.68rem; color: #b0b0b0; text-align: center; }
     .template-cta-btn {
       display: block; width: 100%; padding: 13px; background: #1a1a1a;
-      color: #fff; font-size: 0.84rem; font-weight: 700; letter-spacing: 0.06em;
+      color: #fff; font-size: 0.84rem; font-weight: 700; letter-spacing: 0.06em; border-radius: 8px;
       border: none; cursor: pointer; text-align: center; transition: background 0.2s;
     }
     .template-cta-btn:hover { background: #333; }
+    .template-wrap { flex: 1; min-width: 0; }
   </style>
 </head>
 <body>
@@ -513,13 +514,29 @@
 
     let contextId = null;
 
+    // ── Delegated click handler for template interactions ─────────────────
+    msgList.addEventListener('click', (e) => {
+      const card = e.target.closest('.dc-option-card');
+      if (card) {
+        card.closest('.dc-options-grid')
+            ?.querySelectorAll('.dc-option-card')
+            .forEach(c => c.classList.remove('dc-selected'));
+        card.classList.add('dc-selected');
+      }
+      const btn = e.target.closest('.dc-choose-btn');
+      if (btn) {
+        inputEl.value = `I choose option ${btn.dataset.optionIndex}`;
+        send();
+      }
+    });
+
     // ── Close button → notify parent widget ──────────────────────────────
     closeBtn.addEventListener('click', () => {
       window.parent.postMessage({ type: 'assistant-close' }, '*');
     });
 
     // ── Inbound: parent widget injects a prompt to auto-send ─────────────
-    window.addEventListener('message', (e) => {
+    window.addEventListener('message', async (e) => {
       if (e.data?.type === 'assistant-config') {
         globalThis.AssistantService?.init(e.data);
       }
@@ -532,7 +549,7 @@
         const thinking = msgList.querySelector('.thinking')?.closest('.msg-row');
         if (thinking) thinking.remove();
         setLoading(false);
-        if (e.data.agentReply)  appendBubble(e.data.agentReply, 'agent');
+        if (e.data.agentReply)  await handleAgentReply(e.data.agentReply);
         if (e.data.contextId)   contextId = e.data.contextId;
       }
     });
@@ -606,6 +623,37 @@
       return { row, div };
     }
 
+    async function appendTemplate(templateId, data) {
+      const ok = await ensureTemplate(templateId);
+      if (!ok || !TEMPLATES[templateId]) {
+        appendBubble('[Template unavailable]', 'agent');
+        return;
+      }
+      const row = document.createElement('div');
+      row.className = 'msg-row agent template-row';
+      row.appendChild(makeAgentAvatar());
+      const wrap = document.createElement('div');
+      wrap.className = 'template-wrap';
+      wrap.innerHTML = DOMPurify.sanitize(
+        TEMPLATES[templateId](data),
+        { ADD_ATTR: ['data-option-index'] }
+      );
+      row.appendChild(wrap);
+      msgList.appendChild(row);
+      scrollToBottom();
+    }
+
+    async function handleAgentReply(text) {
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed?.templateId && parsed?.data) {
+          await appendTemplate(parsed.templateId, parsed.data);
+          return;
+        }
+      } catch (_) { /* plain text — fall through */ }
+      appendBubble(text, 'agent');
+    }
+
     function appendThinking() {
       const row = document.createElement('div');
       row.className = 'msg-row agent';
@@ -640,7 +688,7 @@
           const thinking = msgList.querySelector('.thinking')?.closest('.msg-row');
           if (thinking) thinking.remove();
           setLoading(false);
-          if (reply.reply) appendBubble(reply.reply, 'agent');
+          if (reply.reply) await handleAgentReply(reply.reply);
           if (reply.contextId) contextId = reply.contextId;
         } catch (err) {
           const thinking = msgList.querySelector('.thinking')?.closest('.msg-row');

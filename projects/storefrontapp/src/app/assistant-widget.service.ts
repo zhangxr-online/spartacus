@@ -29,10 +29,36 @@ export interface ComplexBubbleOptions {
 @Injectable({ providedIn: 'root' })
 export class AssistantWidgetService implements OnDestroy {
   private readonly abandonmentListener = () =>
-    this.alert(
-      "I see you haven't checked out yet — do you need help?",
-      { onClickPrompt: "I left some items in my cart. Can you help me complete my purchase?" }
-    );
+    this.alert({
+      title: 'Hi, welcome ~ 🎊',
+      content:
+        "I noticed you've been comparing outdoor blouses and adjusting your cart—do you need my help? 😊 I can assist you with:",
+      actions: [
+        {
+          actionType: 'sendMessage',
+          variant: 'primary',
+          content: 'Settle Cart',
+          value: 'Help me settle my shopping cart directly.',
+        },
+        {
+          actionType: 'sendMessage',
+          variant: 'secondary',
+          content: 'Compare Blouses',
+          value: 'Compare similar outdoor blouses in detail for me.',
+        },
+        {
+          actionType: 'sendMessage',
+          variant: 'secondary',
+          content: 'Get Discounts',
+          value: 'Recommend exclusive discounts for my cart items.',
+        },
+        {
+          actionType: 'cancel',
+          variant: 'secondary',
+          content: 'No Thanks',
+        },
+      ],
+    });
 
   private readonly agentSendListener = (e: Event) => {
     const { message, contextId } = (e as CustomEvent).detail;

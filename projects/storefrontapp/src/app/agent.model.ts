@@ -56,3 +56,40 @@ export interface AgentReply {
   reply: string;
   contextId: string;
 }
+
+// ── Discount Compare template data model ──────────────────────────────────────
+
+/** One product shown inside a bundle option. */
+export interface BundleProduct {
+  name: string;
+  imageUrl?: string;
+}
+
+/** A single price breakdown bullet. */
+export interface PriceBullet {
+  label: string;
+  value: string;
+  highlight?: boolean; // true → green text
+}
+
+/** One purchasable option shown in the comparison card. */
+export interface DiscountOption {
+  index: number;         // 1-based; used in "I choose option X"
+  label: string;         // "Option 1: Shoes Only"
+  recommended?: boolean; // shows ✓ RECOMMENDED badge
+  products: BundleProduct[];
+  bundleName: string;    // "Athleisure Cap + Socks"
+  price: number;         // final displayed price
+  priceBullets: PriceBullet[];
+  whyItWorks?: string;
+}
+
+/**
+ * Payload the agent returns for the discount-compare template.
+ * Delivered as JSON inside artifacts[0].parts[0].text wrapped as:
+ * { "templateId": "discount-compare", "data": DiscountCompareData }
+ */
+export interface DiscountCompareData {
+  intro?: string;
+  options: DiscountOption[];
+}

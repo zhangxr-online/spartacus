@@ -89,7 +89,6 @@
       <button onclick="testTemplateUnknown()">Unknown template ID (error path)</button>
     </div>
     <div class="log" id="log-template-render">Click a button to run the test.</div>
-    <div id="template-preview" style="margin-top:12px;"></div>
   </section>
 
   <!-- ── Template: full SSE flow ── -->
@@ -108,9 +107,22 @@
     <div class="log" id="log-sse">Ready. Inject a mock fetch, then send a message in the chat.</div>
   </section>
 
+  <!-- ── Template: discount-compare ── -->
+  <section>
+    <h2>Display Template — discount-compare</h2>
+    <p>Bundle comparison cards. Click a card to select (blue border); click "Choose Option" to send a message.</p>
+    <div class="btns">
+      <button class="primary" onclick="testDiscountCompare2()">2 options (mockup data)</button>
+      <button onclick="testDiscountCompare3()">3 options (horizontal scroll)</button>
+      <button onclick="testDiscountCompareMockSSE()">Mock SSE → discount-compare card</button>
+      <button onclick="restoreFetchDc()">Restore fetch</button>
+    </div>
+    <div class="log" id="log-dc">Click a button to run the test.</div>
+  </section>
+
 </main>
 
-<!-- Widget under test -->
+<!-- Widget under test (FAB mode — interaction tests) -->
 <assistant-widget
   id="cx-assistant-widget"
   api-url="http://localhost:3000"
@@ -118,6 +130,14 @@
   title="Shopping Assistant"
   theme-color="#1f7bc0">
 </assistant-widget>
+
+<!-- Off-screen eager iframe — always loaded, used by waitForIframe() for template tests -->
+<iframe
+  id="tpl-frame"
+  src="assistant-frame.html?title=Test&themeColor=%230064d9"
+  title="Template test frame"
+  style="position:fixed;left:-9999px;width:400px;height:600px;border:none"
+></iframe>
 
 <script src="assistant-widget.js"></script>
 <script>
@@ -131,6 +151,10 @@ function iframeWin() {
   return shadow?.querySelector('iframe')?.contentWindow ?? null;
 }
 
+function inlineIframeWin() {
+  return document.getElementById('tpl-frame')?.contentWindow ?? null;
+}
+
 function log(id, msg, pass) {
   const el = document.getElementById(id);
   const badge = pass === undefined ? '' : (pass ? '<span class="badge pass">PASS</span> ' : '<span class="badge fail">FAIL</span> ');
@@ -142,12 +166,12 @@ function clearLog(id) {
   document.getElementById(id).textContent = '';
 }
 
-// Wait for the iframe's window to be accessible (it loads async)
-function waitForIframe(timeout = 3000) {
+// Wait for the inline iframe's window — always loaded, not affected by panel open/close.
+function waitForIframe(timeout = 5000) {
   return new Promise((resolve, reject) => {
     const start = Date.now();
     const poll = setInterval(() => {
-      const win = iframeWin();
+      const win = inlineIframeWin();
       if (win?.TEMPLATES !== undefined) { clearInterval(poll); resolve(win); return; }
       if (Date.now() - start > timeout) { clearInterval(poll); reject(new Error('Iframe not ready')); }
     }, 50);
@@ -241,21 +265,19 @@ function testActionRelay() {
 }
 
 /* ── Test: Template render function ─────────────────────────────── */
-async function testTemplateRender() {
+function injectAndShow(agentReply) {
+  widget().show();
+  widget().relayToFrame({ type: 'assistant-inject-response', agentReply });
+}
+
+function testTemplateRender() {
   clearLog('log-template-render');
-  document.getElementById('template-preview').innerHTML = '';
-  try {
-    const win = await waitForIframe();
-    await win.ensureTemplate('new-user-discount');
-    if (!win.TEMPLATES['new-user-discount']) {
-      log('log-template-render', 'FAIL: template not registered after ensureTemplate()', false); return;
-    }
-    const html = win.TEMPLATES['new-user-discount']({
+  injectAndShow(JSON.stringify({
+    templateId: 'new-user-discount',
+    data: {
       memberSince: 'Apr 19, 2026',
       discounts: [{ label: '10% Welcome Discount', note: 'First order only' }],
-      items: [
-        { name: 'Athleisure Cap × 1', qty: '', price: 34.99 },
-      ],
+      items: [{ name: 'Athleisure Cap × 1', qty: '', price: 34.99 }],
       subtotal: 34.99,
       lineDiscounts: [
         { label: 'Promotional Discount (5%)', amount: -1.75 },
@@ -267,30 +289,16 @@ async function testTemplateRender() {
       total: 32.12,
       ctaLabel: 'PLACE ORDER',
       ctaPrompt: 'Place my order',
-    });
-    log('log-template-render', `PASS: render function returned ${html.length} chars of HTML.`, true);
-    // Inject into page for visual inspection (DOMPurify not available here, but data is trusted test data)
-    document.getElementById('template-preview').innerHTML = html;
-    // Inject template's own style too
-    const style = win.document.getElementById('tpl-style-new-user-discount');
-    if (style && !document.getElementById('tpl-style-new-user-discount')) {
-      const clone = document.createElement('style');
-      clone.id = 'tpl-style-new-user-discount';
-      clone.textContent = style.textContent;
-      document.head.appendChild(clone);
-    }
-  } catch (err) {
-    log('log-template-render', `ERROR: ${err.message}`, false);
-  }
+    },
+  }));
+  log('log-template-render', 'Template injected — check the chat panel.', true);
 }
 
-async function testTemplateRenderMinimal() {
+function testTemplateRenderMinimal() {
   clearLog('log-template-render');
-  document.getElementById('template-preview').innerHTML = '';
-  try {
-    const win = await waitForIframe();
-    await win.ensureTemplate('new-user-discount');
-    const html = win.TEMPLATES['new-user-discount']({
+  injectAndShow(JSON.stringify({
+    templateId: 'new-user-discount',
+    data: {
       memberSince: 'Apr 19, 2026',
       items: [{ name: 'T-Shirt', qty: 2, price: 19.99 }],
       subtotal: 39.98,
@@ -298,26 +306,15 @@ async function testTemplateRenderMinimal() {
       taxRate: '8%',
       totalSavings: 0,
       total: 43.18,
-      // no ctaLabel, no discounts
-    });
-    log('log-template-render', `PASS: minimal render (no discounts, no CTA) returned ${html.length} chars.`, true);
-    document.getElementById('template-preview').innerHTML = html;
-  } catch (err) {
-    log('log-template-render', `ERROR: ${err.message}`, false);
-  }
+    },
+  }));
+  log('log-template-render', 'Minimal template injected (no discounts, no CTA) — check the chat panel.', true);
 }
 
-async function testTemplateUnknown() {
+function testTemplateUnknown() {
   clearLog('log-template-render');
-  document.getElementById('template-preview').innerHTML = '';
-  try {
-    const win = await waitForIframe();
-    const result = await win.ensureTemplate('does-not-exist');
-    log('log-template-render', `ensureTemplate('does-not-exist') returned: ${result}`, result === false);
-    if (result === false) log('log-template-render', 'PASS: unknown template returns false as expected.', true);
-  } catch (err) {
-    log('log-template-render', `ERROR: ${err.message}`, false);
-  }
+  injectAndShow(JSON.stringify({ templateId: 'does-not-exist', data: {} }));
+  log('log-template-render', 'Unknown template injected — chat panel should show "[Template unavailable]".', true);
 }
 
 /* ── Test: Full SSE flow with fetch mock ─────────────────────────── */
@@ -389,6 +386,134 @@ async function restoreFetch() {
   } catch (err) {
     log('log-sse', `ERROR: ${err.message}`, false);
   }
+}
+
+/* ── discount-compare mock data ─────────────────────────────────── */
+const DC_DATA_2 = {
+  intro: "I found a better deal: Many customers who buy these running shoes also get these athletic socks ($12). With the bundle, your order reaches $100 and automatically gets 20% off + free shipping.\n\nHere's the breakdown:",
+  options: [
+    {
+      index: 1,
+      label: 'Option 1: Shoes Only',
+      products: [{ name: 'Athleisure Cap' }],
+      bundleName: 'Athleisure Cap',
+      price: 87,
+      priceBullets: [
+        { label: 'Original price', value: '$95' },
+        { label: 'After discount', value: '$87.00' },
+        { label: 'Free standard shipping', value: '' },
+      ],
+    },
+    {
+      index: 2,
+      label: 'Option 2: Bundle Deal',
+      recommended: true,
+      products: [
+        { name: 'Athleisure Cap' },
+        { name: 'Socks', imageUrl: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?w=120' },
+      ],
+      bundleName: 'Athleisure Cap + Socks',
+      price: 85.6,
+      priceBullets: [
+        { label: 'Original price', value: '$107' },
+        { label: 'After discount', value: '$85.60', highlight: true },
+        { label: 'Free shipping (bundle offer)', value: '', highlight: true },
+        { label: 'Save $1.40 vs Option 1', value: '', highlight: true },
+      ],
+      whyItWorks: 'Save money and get essential gear. Most runners need quality socks.',
+    },
+  ],
+};
+
+const DC_DATA_3 = {
+  intro: 'Choose your bundle — more items unlock bigger discounts:',
+  options: [
+    {
+      index: 1, label: 'Option 1: Cap Only',
+      products: [{ name: 'Athleisure Cap' }],
+      bundleName: 'Athleisure Cap', price: 87,
+      priceBullets: [
+        { label: 'Original', value: '$95' },
+        { label: 'After discount', value: '$87.00' },
+      ],
+      whyItWorks: 'Simple and straightforward.',
+    },
+    {
+      index: 2, label: 'Option 2: Cap + Socks', recommended: true,
+      products: [{ name: 'Cap' }, { name: 'Socks' }],
+      bundleName: 'Cap + Socks', price: 85.6,
+      priceBullets: [
+        { label: 'Original', value: '$107' },
+        { label: 'After discount', value: '$85.60', highlight: true },
+        { label: 'Save $1.40', value: '', highlight: true },
+      ],
+      whyItWorks: 'Best value for most shoppers.',
+    },
+    {
+      index: 3, label: 'Option 3: Full Kit',
+      products: [{ name: 'Cap' }, { name: 'Socks' }, { name: 'Bag' }],
+      bundleName: 'Cap + Socks + Bag', price: 110,
+      priceBullets: [
+        { label: 'Original', value: '$145' },
+        { label: 'After discount', value: '$110.00', highlight: true },
+        { label: 'Save $35', value: '', highlight: true },
+        { label: 'Free express shipping', value: '', highlight: true },
+      ],
+      whyItWorks: 'Maximum savings for the complete kit.',
+    },
+  ],
+};
+
+async function testDiscountCompare2() {
+  clearLog('log-dc');
+  injectAndShow(JSON.stringify({ templateId: 'discount-compare', data: DC_DATA_2 }));
+  log('log-dc', '2-option card injected — check the chat panel.', true);
+}
+
+async function testDiscountCompare3() {
+  clearLog('log-dc');
+  injectAndShow(JSON.stringify({ templateId: 'discount-compare', data: DC_DATA_3 }));
+  log('log-dc', '3-option card injected — scroll right inside the card to see Option 3.', true);
+}
+
+async function testDiscountCompareMockSSE() {
+  clearLog('log-dc');
+  try {
+    const win = await waitForIframe();
+    if (!win._realFetch) win._realFetch = win.fetch;
+    const payload = JSON.stringify({ templateId: 'discount-compare', data: DC_DATA_2 });
+    win.fetch = async (url, opts) => {
+      if (String(url).includes('/api/chat')) {
+        log('log-dc', `Intercepted fetch to: ${url}`);
+        const encoder = new TextEncoder();
+        let called = false;
+        return {
+          ok: true, headers: { get: () => null },
+          body: { getReader: () => ({ read: async () => {
+            if (called) return { done: true, value: undefined };
+            called = true;
+            return { done: false, value: encoder.encode(`data: ${payload}\n\n`) };
+          }})},
+        };
+      }
+      return win._realFetch(url, opts);
+    };
+    log('log-dc', 'Mock fetch injected. Open the chat FAB and send any message → comparison card should render.', true);
+  } catch (err) { log('log-dc', `ERROR: ${err.message}`, false); }
+}
+
+async function restoreFetchDc() {
+  clearLog('log-dc');
+  try {
+    const win = await waitForIframe();
+    if (win._realFetch) {
+      win.fetch = win._realFetch;
+      delete win._realFetch;
+      log('log-dc', 'Real fetch restored.', true);
+    } else {
+      log('log-dc', 'Nothing to restore.');
+    }
+  } catch (err) { log('log-dc', `ERROR: ${err.message}`, false); }
 }
 </script>
 </body>

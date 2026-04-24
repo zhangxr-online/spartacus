@@ -44,8 +44,13 @@ export class AgentService {
     contextId: string | null = null,
     skill = 'promotion-assistant'
   ): Observable<AgentReply> {
-    return from(this.getToken()).pipe(
-      switchMap((token) =>
+    const isLocalhost = environment.agentServiceUrl.includes('localhost') || environment.agentServiceUrl.startsWith('/');
+    const headers$ = isLocalhost
+      ? from(Promise.resolve(new HttpHeaders()))
+      : from(this.getToken()).pipe(map((token) => new HttpHeaders({ Authorization: `Bearer ${token}` })));
+
+    return headers$.pipe(
+      switchMap((headers) =>
         this.http.post<A2AResponse>(
           environment.agentServiceUrl,
           {
@@ -62,7 +67,7 @@ export class AgentService {
               },
             },
           },
-          { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) }
+          { headers }
         ).pipe(
           map((res): AgentReply => ({
             reply: res.result.artifacts?.[0]?.parts?.[0]?.text ?? '',

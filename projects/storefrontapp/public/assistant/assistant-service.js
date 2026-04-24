@@ -24,7 +24,7 @@
   const authUrl   = params.get('authUrl') || '';
   const skill     = params.get('skill')   || 'promotion-assistant';
 
-  if (!apiUrl || !authUrl) {
+  if (!apiUrl || !authUrl || /^https?:\/\/localhost/i.test(apiUrl)) {
     globalThis.AssistantService = null;
     return;
   }
