@@ -16,7 +16,13 @@ import {
   translationsJa,
   translationsZh,
 } from '@spartacus/assets';
-import { AuthConfig, provideConfig, provideConfigFactory } from '@spartacus/core';
+import {
+  AuthConfig,
+  AuthService,
+  provideConfig,
+  provideConfigFactory,
+} from '@spartacus/core';
+import { IasAuthService } from '../ias/ias-auth.service';
 import {
   defaultCmsContentProviders,
   layoutConfigFactory,
@@ -72,23 +78,23 @@ const spartacusChannelSpecificConfigurationProviders = environment.b2b
     // 当 environment.ias 存在时，覆盖默认的 Commerce OAuth 配置
     ...(environment.ias
       ? [
+          // 1. 将 AuthService 替换为 IasAuthService
+          //    登录：Token Exchange；登出：IAS end_session；刷新：监听 token_received 再换票
+          { provide: AuthService, useExisting: IasAuthService },
+
+          // 2. 覆盖 AuthConfig，将 OIDC 端点指向 IAS
           provideConfig(<AuthConfig>{
             authentication: {
-              // 指向 IAS 而不是 Commerce authorizationserver
               baseUrl: environment.ias.issuer,
               client_id: environment.ias.clientId,
               client_secret: environment.ias.clientSecret,
-              // IAS OIDC 标准端点（相对路径，自动拼接 baseUrl）
               tokenEndpoint: '/oauth2/token',
               loginUrl: '/oauth2/authorize',
-              revokeEndpoint: '/oauth2/logout',
+              revokeEndpoint: '/oauth2/revoke',
               userinfoEndpoint: '/oauth2/userinfo',
-              // 关闭 Commerce 特有配置，IAS 不需要
               sendAuthHeaderOnRevoke: false,
               useClientTokens: false,
-              // 清除 Commerce 自定义登录页（使用 IAS 登录页）
               customLoginPage: undefined,
-              // 开启标准 OIDC 模式
               OAuthLibConfig: {
                 issuer: environment.ias.issuer,
                 scope: 'openid profile email',
@@ -98,6 +104,10 @@ const spartacusChannelSpecificConfigurationProviders = environment.b2b
                 strictDiscoveryDocumentValidation: false,
                 skipIssuerCheck: false,
                 clearHashAfterLogin: true,
+                // 让库在 IAS token 过期前自动刷新（使用 refresh_token grant）
+                // IasAuthService 监听 token_received 事件并触发新一轮 token exchange
+                automaticSilentRefresh: true,
+                useSilentRefresh: false,
               },
             },
           }),
