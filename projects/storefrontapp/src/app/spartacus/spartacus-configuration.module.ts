@@ -87,7 +87,6 @@ const spartacusChannelSpecificConfigurationProviders = environment.b2b
             authentication: {
               baseUrl: environment.ias.issuer,
               client_id: environment.ias.clientId,
-              client_secret: environment.ias.clientSecret,
               tokenEndpoint: '/oauth2/token',
               loginUrl: '/oauth2/authorize',
               revokeEndpoint: '/oauth2/revoke',

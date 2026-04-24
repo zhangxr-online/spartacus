@@ -31,6 +31,5 @@ export interface Environment {
   ias?: {
     issuer: string;
     clientId: string;
-    clientSecret: string;
   };
 }
