@@ -7,11 +7,12 @@
 import { Inject, Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
-import { LoggerService, tryNormalizeHttpError } from '@spartacus/core';
-import { Observable, from, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { AuthService, BaseSiteService, CurrencyService, LanguageService, LoggerService, User, tryNormalizeHttpError } from '@spartacus/core';
+import { UserAccountFacade } from '@spartacus/user/account/root';
+import { Observable, combineLatest, from, of, throwError } from 'rxjs';
+import { catchError, first, map, switchMap } from 'rxjs/operators';
 import { environment } from '../environments/environment';
-import { A2AResponse, AgentReply } from './agent.model';
+import { A2AResponse, AgentContext, AgentReply } from './agent.model';
 
 export type { AgentReply } from './agent.model';
 
@@ -32,6 +33,11 @@ export class AgentService {
   constructor(
     protected http: HttpClient,
     protected logger: LoggerService,
+    protected baseSiteService: BaseSiteService,
+    protected languageService: LanguageService,
+    protected currencyService: CurrencyService,
+    protected authService: AuthService,
+    protected userAccountFacade: UserAccountFacade,
     @Inject(DOCUMENT) protected document: Document
   ) {}
 
@@ -49,8 +55,9 @@ export class AgentService {
       ? from(Promise.resolve(new HttpHeaders()))
       : from(this.getToken()).pipe(map((token) => new HttpHeaders({ Authorization: `Bearer ${token}` })));
 
-    return headers$.pipe(
-      switchMap((headers) =>
+    return combineLatest([headers$, this.getContext()]).pipe(
+      first(),
+      switchMap(([headers, context]) =>
         this.http.post<A2AResponse>(
           environment.agentServiceUrl,
           {
@@ -62,7 +69,7 @@ export class AgentService {
                 messageId: crypto.randomUUID(),
                 role: 'user',
                 parts: [{ kind: 'text', text: message }],
-                metadata: { skill },
+                metadata: { skill, context },
                 ...(contextId ? { contextId } : {}),
               },
             },
@@ -109,6 +116,35 @@ export class AgentService {
       },
       error: (err) => this.logger.error('AgentService.sendToChat failed', err),
     });
+  }
+
+  // ── Context snapshot ───────────────────────────────────────────────────────
+
+  private getContext(): Observable<AgentContext> {
+    return combineLatest([
+      this.baseSiteService.getActive(),
+      this.languageService.getActive(),
+      this.currencyService.getActive(),
+      this.authService.isUserLoggedIn(),
+    ]).pipe(
+      first(),
+      switchMap(([baseSite, language, currency, isLoggedIn]: [string, string, string, boolean]) => {
+        if (!isLoggedIn) {
+          return of({ baseSite, language, currency, isLoggedIn: false });
+        }
+        return this.userAccountFacade.get().pipe(
+          first(),
+          map((user: User | undefined) => ({
+            baseSite,
+            language,
+            currency,
+            isLoggedIn: true,
+            userId: user?.uid,
+            userName: [user?.firstName, user?.lastName].filter(Boolean).join(' ') || undefined,
+          }))
+        );
+      })
+    );
   }
 
   // ── Token management ───────────────────────────────────────────────────────

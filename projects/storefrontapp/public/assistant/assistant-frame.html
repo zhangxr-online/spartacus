@@ -81,6 +81,44 @@
       gap: 2px;
     }
 
+    /* ── Header menu popup ───────────────────────────────────────────────── */
+
+    .header-menu-wrap {
+      position: relative;
+    }
+
+    .header-menu-popup {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 210px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+      z-index: 100;
+      overflow: hidden;
+    }
+    .header-menu-popup.open { display: block; }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 14px;
+      background: none;
+      border: none;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s;
+    }
+    .menu-item:hover { background: #f5f5f5; }
+    .menu-item svg { flex-shrink: 0; color: var(--text-secondary); }
+
     /* ── Messages area ───────────────────────────────────────────────────── */
 
     .chat-messages {
@@ -369,15 +407,33 @@
 
   <!-- Header -->
   <header class="chat-header">
-    <button class="header-menu-btn" aria-label="Menu" title="Menu">
-      <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
-        <rect width="16" height="2" rx="1" fill="currentColor"/>
-        <rect y="5" width="16" height="2" rx="1" fill="currentColor"/>
-        <rect y="10" width="16" height="2" rx="1" fill="currentColor"/>
-      </svg>
-    </button>
+    <div class="header-menu-wrap">
+      <button class="header-menu-btn" id="menu-btn" aria-label="Menu" title="Menu" aria-haspopup="true" aria-expanded="false">
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <rect width="16" height="2" rx="1" fill="currentColor"/>
+          <rect y="5" width="16" height="2" rx="1" fill="currentColor"/>
+          <rect y="10" width="16" height="2" rx="1" fill="currentColor"/>
+        </svg>
+      </button>
+      <div class="header-menu-popup" id="header-menu-popup" role="menu">
+        <button class="menu-item" id="new-conversation-btn" role="menuitem">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+            <path d="M7.5 1a6.5 6.5 0 1 1 0 13A6.5 6.5 0 0 1 7.5 1Z" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M7.5 5v5M5 7.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          Start a new conversation
+        </button>
+      </div>
+    </div>
     <span class="header-title" id="header-title">Virtual Assistant</span>
     <div class="header-right">
+      <button id="refresh-btn" class="header-action-btn" title="New conversation" aria-label="New conversation">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M1.5 7A5.5 5.5 0 0 1 12 4.5M12.5 7A5.5 5.5 0 0 1 2 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M10 2.5l2 2-2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 7.5l-2 2 2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <button id="fullscreen-btn" class="header-action-btn" title="Expand" aria-label="Toggle fullscreen">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <path d="M9 1h4v4M5 13H1V9M1 1l5 5M13 13l-5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -506,13 +562,51 @@
     document.getElementById('hero-title').textContent   = title;
 
     // ── DOM refs ──────────────────────────────────────────────────────────
-    const msgList  = document.getElementById('msg-list');
-    const inputEl  = document.getElementById('input');
-    const sendBtn  = document.getElementById('send-btn');
-    const fsBtn    = document.getElementById('fullscreen-btn');
-    const closeBtn = document.getElementById('close-btn');
+    const msgList    = document.getElementById('msg-list');
+    const inputEl    = document.getElementById('input');
+    const sendBtn    = document.getElementById('send-btn');
+    const fsBtn      = document.getElementById('fullscreen-btn');
+    const closeBtn   = document.getElementById('close-btn');
+    const menuBtn    = document.getElementById('menu-btn');
+    const menuPopup  = document.getElementById('header-menu-popup');
+    const newConvBtn = document.getElementById('new-conversation-btn');
+    const refreshBtn = document.getElementById('refresh-btn');
 
     let contextId = null;
+
+    // ── New conversation ──────────────────────────────────────────────────
+    function startNewConversation() {
+      contextId = null;
+      msgList.innerHTML = '';
+      document.getElementById('welcome-hero').style.display = '';
+      setLoading(false);
+      inputEl.value = '';
+      sendBtn.classList.remove('active');
+      inputEl.focus();
+    }
+
+    // ── Header menu popup ─────────────────────────────────────────────────
+    function closeMenu() {
+      menuPopup.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = menuPopup.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menuPopup.contains(e.target) && e.target !== menuBtn) closeMenu();
+    });
+
+    newConvBtn.addEventListener('click', () => {
+      closeMenu();
+      startNewConversation();
+    });
+
+    refreshBtn.addEventListener('click', startNewConversation);
 
     // ── Delegated click handler for template interactions ─────────────────
     msgList.addEventListener('click', (e) => {
@@ -607,6 +701,7 @@
     }
 
     function appendBubble(text, type) {
+      document.getElementById('welcome-hero').style.display = 'none';
       const row = document.createElement('div');
       row.className = `msg-row ${type}`;
       if (type === 'agent') row.appendChild(makeAgentAvatar());
@@ -624,6 +719,7 @@
     }
 
     async function appendTemplate(templateId, data) {
+      document.getElementById('welcome-hero').style.display = 'none';
       const ok = await ensureTemplate(templateId);
       if (!ok || !TEMPLATES[templateId]) {
         appendBubble('[Template unavailable]', 'agent');

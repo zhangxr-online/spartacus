@@ -223,6 +223,10 @@
         },
         "development": {
           "buildTarget": "storefrontapp:build:development,noSsr"
+        },
+        "local": {
+          "buildTarget": "storefrontapp:build:development,noSsr",
+          "proxyConfig": "projects/storefrontapp/proxy.conf.dev.json"
         }
       },
       "defaultConfiguration": "development"

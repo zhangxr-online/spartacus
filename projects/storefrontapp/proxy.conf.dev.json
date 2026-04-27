@@ -1,0 +1,16 @@
+{
+  "/proxy/agent-auth": {
+    "target": "http://localhost:9000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/proxy/agent-auth": "/oauth2/token" },
+    "logLevel": "debug"
+  },
+  "/proxy/agent": {
+    "target": "http://localhost:9000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/proxy/agent": "" },
+    "logLevel": "debug"
+  }
+}

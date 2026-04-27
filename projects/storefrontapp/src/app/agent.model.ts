@@ -57,6 +57,16 @@ export interface AgentReply {
   contextId: string;
 }
 
+/** Contextual snapshot attached to every agent message. */
+export interface AgentContext {
+  baseSite?: string;    // active baseSite uid, e.g. "electronics-spa"
+  language?: string;    // active language isocode, e.g. "en"
+  currency?: string;    // active currency isocode, e.g. "USD"
+  userId?: string;      // user uid / email; undefined when anonymous
+  userName?: string;    // firstName + lastName; undefined when anonymous
+  isLoggedIn: boolean;
+}
+
 // ── Discount Compare template data model ──────────────────────────────────────
 
 /** One product shown inside a bundle option. */
