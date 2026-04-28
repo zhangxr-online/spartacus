@@ -7,8 +7,11 @@
 import { Inject, Injectable, OnDestroy } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { WindowRef } from '@spartacus/core';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { AgentService } from './agent.service';
 import { environment } from '../environments/environment';
+import { UserAccountFacade } from '@spartacus/user/account/root';
 
 export interface BubbleAction {
   actionType: 'sendMessage' | 'cancel';
@@ -28,36 +31,49 @@ export interface ComplexBubbleOptions {
 
 @Injectable({ providedIn: 'root' })
 export class AssistantWidgetService implements OnDestroy {
+  /**
+   * Returns a time-aware greeting with the user's first name when available.
+   * e.g. "Good Morning, William!" or "Good Evening!" for anonymous visitors.
+   */
+  getGreeting(): Observable<string> {
+    const hour = new Date().getHours();
+    let timeOfDay: string;
+    if (hour < 12) {
+      timeOfDay = 'Good Morning';
+    } else if (hour < 18) {
+      timeOfDay = 'Good Afternoon';
+    } else {
+      timeOfDay = 'Good Evening';
+    }
+
+    return this.userAccountFacade.get().pipe(
+      map((user) => {
+        const name = user?.firstName?.trim();
+        return name ? `${timeOfDay}, ${name}!` : `${timeOfDay}!`;
+      })
+    );
+  }
+
   private readonly abandonmentListener = () =>
-    this.alert({
-      title: 'Hi, welcome ~ 🎊',
-      content:
-        "I noticed you've been comparing outdoor blouses and adjusting your cart—do you need my help? 😊 I can assist you with:",
-      actions: [
-        {
-          actionType: 'sendMessage',
-          variant: 'primary',
-          content: 'Settle Cart',
-          value: 'Help me settle my shopping cart directly.',
-        },
-        {
-          actionType: 'sendMessage',
-          variant: 'secondary',
-          content: 'Compare Blouses',
-          value: 'Compare similar outdoor blouses in detail for me.',
-        },
-        {
-          actionType: 'sendMessage',
-          variant: 'secondary',
-          content: 'Get Discounts',
-          value: 'Recommend exclusive discounts for my cart items.',
-        },
-        {
-          actionType: 'cancel',
-          variant: 'secondary',
-          content: 'No Thanks',
-        },
-      ],
+    this.getGreeting().subscribe((greeting) => {
+      this.alert({
+        title: greeting,
+        content:
+          "I noticed you've been in the cart page for a while. 😊\nI can assist you with:",
+        actions: [
+          {
+            actionType: 'sendMessage',
+            variant: 'secondary',
+            content: 'Get discounts!',
+            value: 'Recommend exclusive discounts for my cart items.',
+          },
+          {
+            actionType: 'cancel',
+            variant: 'secondary',
+            content: 'Keep browsing.',
+          },
+        ],
+      });
     });
 
   private readonly agentSendListener = (e: Event) => {
@@ -84,6 +100,7 @@ export class AssistantWidgetService implements OnDestroy {
   constructor(
     @Inject(DOCUMENT) protected document: Document,
     protected windowRef: WindowRef,
+    protected userAccountFacade: UserAccountFacade,
     protected agentService: AgentService
   ) {}
 

@@ -19,8 +19,10 @@
         cartUrlPattern: options.cartUrlPattern || '/cart',           // Cart page URL pattern
         checkoutUrlPattern: options.checkoutUrlPattern || '/checkout', // Checkout page URL pattern
         inactivityTimeout: options.inactivityTimeout || 15000,       // Inactivity timeout (ms)
+        idleTimeout: options.idleTimeout || 10000,                   // Idle-on-page timeout (ms)
         debug: options.debug || false,                                // Debug mode
-        eventName: options.eventName || 'cart:abandoned'              // Custom event name
+        eventName: options.eventName || 'cart:abandoned',            // Custom event name
+        idleEventName: options.idleEventName || 'cart:idle'          // Idle event name
       };
 
       // State variables
@@ -30,6 +32,8 @@
       this.interactionCount = 0;          // User interaction count
       this.lastInteractionTime = 0;       // Last interaction time
       this.inactivityTimer = null;        // Inactivity timer
+      this.idleTimer = null;              // Idle-on-page timer
+      this.idleFired = false;             // Whether idle event has fired this visit
 
       // Interaction events to monitor
       this.interactionEvents = [
@@ -100,7 +104,9 @@
       this.cartPageEntryTime = Date.now();
       this.interactionCount = 0;
       this.lastInteractionTime = Date.now();
+      this.idleFired = false;
       this.startInactivityTimer();
+      this.startIdleTimer();
 
       this.log('Entered cart page', {
         url: window.location.href,
@@ -149,6 +155,44 @@
           this.resetState();
         }
       }, this.config.inactivityTimeout);
+    }
+
+    /**
+     * Start idle timer — fires cart:idle once after idleTimeout ms of no user activity.
+     * Resets on each interaction but only fires the event once per cart page visit.
+     */
+    startIdleTimer() {
+      this.clearIdleTimer();
+      if (this.idleFired) {
+        return;
+      }
+
+      this.idleTimer = setTimeout(() => {
+        if (this.isOnCartPage && !this.idleFired) {
+          this.idleFired = true;
+          this.log('Cart idle event triggered', { fromUrl: window.location.href });
+          const event = new CustomEvent(this.config.idleEventName, {
+            detail: {
+              timestamp: Date.now(),
+              fromUrl: window.location.href,
+              duration: Date.now() - this.cartPageEntryTime,
+            },
+            bubbles: true,
+            cancelable: false,
+          });
+          window.dispatchEvent(event);
+        }
+      }, this.config.idleTimeout);
+    }
+
+    /**
+     * Clear idle timer
+     */
+    clearIdleTimer() {
+      if (this.idleTimer) {
+        clearTimeout(this.idleTimer);
+        this.idleTimer = null;
+      }
     }
 
     /**
@@ -220,8 +264,9 @@
       this.interactionCount++;
       this.lastInteractionTime = Date.now();
 
-      // Reset inactivity timer
+      // Reset both timers on activity
       this.startInactivityTimer();
+      this.startIdleTimer();
     }
 
     /**
@@ -270,7 +315,9 @@
       this.cartPageEntryTime = 0;
       this.interactionCount = 0;
       this.lastInteractionTime = 0;
+      this.idleFired = false;
       this.clearInactivityTimer();
+      this.clearIdleTimer();
     }
 
     /**

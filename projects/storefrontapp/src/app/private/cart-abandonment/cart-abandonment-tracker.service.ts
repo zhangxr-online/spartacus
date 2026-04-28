@@ -9,8 +9,10 @@ import { Router, NavigationEnd } from '@angular/router';
 import { WindowRef } from '@spartacus/core';
 import { filter } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
+import { AssistantWidgetService } from '../../assistant-widget.service';
 import {
   CartAbandonmentEvent,
+  CartIdleEvent,
   CartAbandonmentTrackerInstance,
   CartAbandonmentTrackerState,
 } from './cart-abandonment-tracker.model';
@@ -30,7 +32,8 @@ export class CartAbandonmentTrackerService implements OnDestroy {
 
   constructor(
     protected windowRef: WindowRef,
-    protected router: Router
+    protected router: Router,
+    protected assistantWidgetService: AssistantWidgetService
   ) {}
 
   /**
@@ -76,8 +79,10 @@ export class CartAbandonmentTrackerService implements OnDestroy {
       cartUrlPattern: /\/cart(\?.*)?$/, // Match cart URLs with optional query params
       checkoutUrlPattern: /\/checkout/, // Match checkout URLs
       inactivityTimeout: 15000, // 15 seconds
+      idleTimeout: 10000,       // 10 seconds — triggers assistant widget
       debug: true, // Enable debug logging in development
       eventName: 'cart:abandoned',
+      idleEventName: 'cart:idle',
     });
 
     // Start tracking
@@ -121,12 +126,45 @@ export class CartAbandonmentTrackerService implements OnDestroy {
   }
 
   /**
-   * Set up event listener for cart abandonment events
+   * Set up event listener for cart abandonment and cart idle events
    */
   private setupEventListener(window: Window): void {
     window.addEventListener('cart:abandoned', ((event: CustomEvent<CartAbandonmentEvent>) => {
       this.handleAbandonmentEvent(event.detail);
     }) as EventListener);
+
+    window.addEventListener('cart:idle', ((event: CustomEvent<CartIdleEvent>) => {
+      this.handleIdleEvent(event.detail);
+    }) as EventListener);
+  }
+
+  /**
+   * Handle cart idle event — show assistant widget with dynamic greeting
+   */
+  private handleIdleEvent(data: CartIdleEvent): void {
+    console.log('[CartAbandonmentTracker] Cart idle detected:', {
+      duration: `${(data.duration / 1000).toFixed(1)}s`,
+      fromUrl: data.fromUrl,
+    });
+    this.assistantWidgetService.getGreeting().subscribe((greeting) => {
+      this.assistantWidgetService.alert({
+        title: greeting,
+        content: "I noticed you've been in the cart page for a while. 😊\nI can assist you with:",
+        actions: [
+          {
+            actionType: 'sendMessage',
+            variant: 'secondary',
+            content: 'Get discounts!',
+            value: 'Recommend exclusive discounts for my cart items.',
+          },
+          {
+            actionType: 'cancel',
+            variant: 'secondary',
+            content: 'Keep browsing.',
+          },
+        ],
+      });
+    });
   }
 
   /**

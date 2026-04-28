@@ -11,8 +11,10 @@ export interface CartAbandonmentTrackerConfig {
   cartUrlPattern: string | RegExp;
   checkoutUrlPattern: string | RegExp;
   inactivityTimeout: number;
+  idleTimeout: number;
   debug: boolean;
   eventName: string;
+  idleEventName: string;
 }
 
 /**
@@ -28,6 +30,15 @@ export interface CartAbandonmentEvent {
   lastInteractionTime: number;
   userAgent: string;
   timestamp_iso: string;
+}
+
+/**
+ * Event data emitted when user is idle on the cart page
+ */
+export interface CartIdleEvent {
+  timestamp: number;
+  fromUrl: string;
+  duration: number;
 }
 
 /**
