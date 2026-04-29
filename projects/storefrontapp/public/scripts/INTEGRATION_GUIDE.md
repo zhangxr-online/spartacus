@@ -1,6 +1,18 @@
 Author: Flora Rong
 
+# Integrate method1 for https://wiki.one.int.sap/wiki/spaces/SAPCCWiki/pages/4072048085/How+to+deploy+Spartacus+to+ccv2+Model-T+or+Cloud+Foundry+environment#HowtodeploySpartacustoccv2ModelTorCloudFoundryenvironment-Preparefrontend(Spartacus)
+
 ## 📝 Overview
+- ✅ Integrate TypeScript-related content into the `@spartacus/storefront` library
+- ✅ Automatically copy cart-abandonment-tracker.js from projects/storefrontapp/public/scripts to dist/storefrontapp/broser/assets/scripts by "npm run build".
+- ✅ Add scripts in projects/storefrontapp/src/index.html, will be handle in "npm run build".
+- ✅ Add APP_INITIALIZER provider for initializeCartAbandonmentTracker in projects/storefrontapp/src/app/private/private.providers.ts, will be handle in "npm run build".
+
+
+
+# Integrate method2 for scripts/install ./run.sh install: integrate through `@spartacus/storefront` and `@spartacus/schematics` library
+## 📝 Overview
+
 - ✅ Integrate TypeScript-related content into the `@spartacus/storefront` library
 - ✅ Automatically install via `ng add @spartacus/schematics`
 - ✅ No need to modify existing packaging and installation scripts (`scripts/install`)
@@ -12,7 +24,7 @@ Author: Flora Rong
 projects/storefrontlib/shared/services/cart-abandonment/
 ├── cart-abandonment-tracker.model.ts         # TypeScript models
 ├── cart-abandonment-tracker.service.ts       # Angular service
-├── cart-abandonment-tracker.initializer.ts   # APP_INITIALIZER factory initializeCartAbandonmentTracker
+├── cart-abandonment-tracker.initializer.ts   # initializeCartAbandonmentTracker
 └── index.ts                                  # Export interfaces
 
 Add the following content in Schematic installation logic for automatic installation
