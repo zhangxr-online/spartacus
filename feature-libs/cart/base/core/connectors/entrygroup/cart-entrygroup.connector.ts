@@ -7,6 +7,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CartEntryGroupAdapter } from './cart-entrygroup.adapter';
+import { ProductSearchPage, SearchConfig } from '@spartacus/core';
 
 @Injectable({
   providedIn: 'root',
@@ -35,6 +36,20 @@ export class CartEntryGroupConnector {
       entryGroupNumber,
       productCode,
       quantity
+    );
+  }
+
+  public getAllowedProducts(
+    userId: string,
+    cartId: string,
+    entryGroupNumber: number,
+    searchConfig?: SearchConfig
+  ): Observable<ProductSearchPage> {
+    return this.adapter.getAllowedProducts(
+      userId,
+      cartId,
+      entryGroupNumber,
+      searchConfig
     );
   }
 }

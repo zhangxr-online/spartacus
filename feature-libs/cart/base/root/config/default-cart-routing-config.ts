@@ -10,6 +10,9 @@ export const defaultCartRoutingConfig: RoutingConfig = {
   routing: {
     routes: {
       cart: { paths: ['cart'] },
+      bundleEdit: {
+        paths: ['cart/entrygroups/CONFIGURABLEBUNDLE/:entryGroupNumber'],
+      },
     },
   },
 };

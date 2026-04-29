@@ -80,6 +80,12 @@ export interface CartOccEndpoints {
    */
   cartVoucher?: string | OccEndpoint;
   /**
+   * Search for allowed products in a cart entry group
+   *
+   * @member {string} [allowedProductsSearch]
+   */
+  allowedProductsSearch?: string | OccEndpoint;
+  /**
    * Get cart validation results
    */
   validate?: string | OccEndpoint;

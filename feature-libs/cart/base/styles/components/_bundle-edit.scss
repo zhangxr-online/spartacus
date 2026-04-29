@@ -1,0 +1,310 @@
+%cx-bundle-edit {
+  display: block;
+  padding: 1rem;
+
+  .cx-bundle-edit-breadcrumb {
+    padding: 0.5rem 0;
+    font-size: var(--cx-font-size, 0.875rem);
+
+    a {
+      cursor: pointer;
+      color: var(--cx-color-primary);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .cx-bundle-edit-title {
+    padding: 0.5rem 0 1rem 0;
+    text-align: center;
+  }
+
+  // Active facets
+  .cx-bundle-active-facets {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 10px 0;
+    color: var(--cx-color-text);
+
+    > div:first-child {
+      flex: 100%;
+      padding: 0 0 10px 0;
+      margin: 0 0 20px 0;
+      font-size: 1.125rem;
+    }
+
+    .cx-bundle-active-facet-item {
+      display: flex;
+      align-items: center;
+      transition: all 0.3s;
+      min-width: 0;
+      color: var(--cx-color-text);
+      font-size: var(--cx-font-size, 0.92rem);
+      background: var(--cx-color-background);
+      border-radius: 4px;
+      margin-top: 0;
+      margin-inline-end: 10px;
+      margin-bottom: 10px;
+      margin-inline-start: 0;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--cx-color-light);
+        color: var(--cx-color-primary);
+        text-decoration: none;
+      }
+
+      > span {
+        margin-inline-start: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      cx-icon {
+        font-size: 1rem;
+        padding: 10px;
+      }
+    }
+  }
+
+  // Two-column layout matching PLP's ProductListPageTemplate
+  .cx-bundle-edit-content {
+    display: flex;
+
+    @media (max-width: 991.98px) {
+      flex-direction: column;
+    }
+  }
+
+  // Left: Facet sidebar
+  .cx-bundle-edit-facets {
+    min-width: 0;
+    flex: 0 0 250px;
+    margin-inline-end: 15px;
+
+    @media (max-width: 991.98px) {
+      flex: none;
+      margin-inline-end: 0;
+      margin-bottom: 1rem;
+    }
+
+    .inner {
+      .list-header {
+        h4 {
+          font-weight: var(--cx-font-weight-semi);
+          margin-bottom: 0.5rem;
+        }
+      }
+    }
+
+    .cx-facet-group {
+      display: block;
+
+      button.heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0.4rem 0;
+        padding: 0.4rem;
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid var(--cx-color-light);
+        background: none;
+        cursor: pointer;
+        font-weight: var(--cx-font-weight-semi);
+
+        &:hover,
+        &:focus {
+          color: var(--cx-color-primary);
+        }
+
+        cx-icon {
+          font-size: 1rem;
+        }
+      }
+
+      a,
+      button {
+        display: flex;
+        align-items: baseline;
+        padding: 0.4rem;
+        cursor: pointer;
+        color: var(--cx-color-text);
+
+        &.value {
+          text-decoration: none;
+          &:hover {
+            color: var(--cx-color-primary);
+          }
+
+          .count {
+            margin-inline-start: 5px;
+            &::before {
+              content: '(';
+            }
+            &::after {
+              content: ')';
+            }
+          }
+        }
+      }
+
+      button:not(.heading) {
+        background: none;
+        border: none;
+        display: inline-flex;
+
+        &:hover {
+          color: var(--cx-color-primary);
+        }
+      }
+
+      // Multi-select checkbox style
+      &.multi-select a.value {
+        &:hover {
+          &:not(.selected)::before {
+            border-color: var(--cx-color-primary);
+          }
+        }
+
+        &::before {
+          content: '✓';
+          color: transparent;
+          flex-shrink: 0;
+          font-size: 1rem;
+          font-weight: bold;
+          width: 1.3rem;
+          height: 1.35rem;
+          border-radius: 0.2rem;
+          border: solid 1px var(--cx-color-light);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          margin-inline-end: 0.5rem;
+        }
+
+        &.selected::before {
+          background-color: var(--cx-color-primary);
+          border-color: var(--cx-color-primary);
+          color: var(--cx-color-inverse);
+        }
+      }
+    }
+  }
+
+  // Right: Product list section
+  .cx-bundle-edit-results {
+    flex: 1;
+    min-width: 0;
+
+    // Sorting bars - match PLP cx-product-list styles
+    .cx-sorting {
+      border-style: solid;
+      border-color: var(--cx-color-light);
+
+      &.top {
+        border-width: 0 0 1px 0;
+        padding: 0 0 8px 0;
+      }
+
+      &.bottom {
+        border-width: 1px 0 0 0;
+        padding: 25px 0 0 0;
+      }
+    }
+
+    .cx-pagination {
+      display: inline-block;
+      vertical-align: top;
+    }
+
+    .cx-sort-dropdown {
+      height: 48px;
+      align-items: center;
+      display: flex;
+
+      span {
+        margin-inline-end: 0.5rem;
+        flex: none;
+      }
+
+      cx-sorting {
+        width: 100%;
+      }
+    }
+
+    // Product container
+    .cx-product-container {
+      margin: 40px 0;
+    }
+
+    // Product list item rows - match PLP cx-product-list-item styles
+    .cx-product-search-list {
+      display: block;
+      border-width: 0 0 1px 0;
+      border-style: solid;
+      border-color: var(--cx-color-light);
+      margin: 0 0 25px 0;
+      padding-bottom: 1rem;
+
+      &:last-of-type {
+        border: none;
+      }
+    }
+
+    .cx-product-image-container {
+      display: block;
+      text-align: center;
+      height: 100%;
+    }
+
+    .cx-product-image {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cx-product-name {
+      text-align: start;
+      display: block;
+      margin: 0 0 3px 0;
+
+      a {
+        color: var(--cx-color-text);
+        text-decoration: none;
+
+        &:hover {
+          color: var(--cx-color-primary);
+        }
+      }
+    }
+
+    .cx-product-price {
+      text-align: start;
+      margin: 15px 0 0 0;
+      font-weight: var(--cx-font-weight-bold);
+    }
+
+    .cx-product-summary {
+      color: var(--cx-color-secondary);
+    }
+
+    .cx-product-no-review {
+      color: var(--cx-color-secondary);
+    }
+
+    .cx-product-not-applicable {
+      color: var(--cx-color-danger);
+      margin-bottom: 0.5rem;
+      font-size: var(--cx-font-size, 0.875rem);
+    }
+
+    cx-media.is-missing {
+      min-height: 255px;
+    }
+  }
+}

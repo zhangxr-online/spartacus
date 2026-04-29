@@ -115,7 +115,9 @@ export class CartDetailsComponent implements OnInit {
   }
 
   editBundle(entryGroupNumber: any): void {
-    // TODO: Implement edit Bundle in future Integration
-    console.log('Edit Bundle:' + entryGroupNumber);
+    this.routingService.go({
+      cxRoute: 'bundleEdit',
+      params: { entryGroupNumber },
+    });
   }
 }

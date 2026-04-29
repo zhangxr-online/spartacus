@@ -6,6 +6,7 @@
 
 import { Observable } from 'rxjs';
 import { CartModification } from '@spartacus/cart/base/root';
+import { ProductSearchPage, SearchConfig } from '@spartacus/core';
 
 export abstract class CartEntryGroupAdapter {
   /**
@@ -37,4 +38,19 @@ export abstract class CartEntryGroupAdapter {
     productCode: string,
     quantity?: number
   ): Observable<CartModification>;
+
+  /**
+   * Abstract method used to search allowed products for a cart entry group
+   *
+   * @param userId
+   * @param cartId
+   * @param entryGroupNumber
+   * @param searchConfig
+   */
+  abstract getAllowedProducts(
+    userId: string,
+    cartId: string,
+    entryGroupNumber: number,
+    searchConfig?: SearchConfig
+  ): Observable<ProductSearchPage>;
 }

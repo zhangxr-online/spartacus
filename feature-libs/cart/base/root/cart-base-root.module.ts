@@ -7,6 +7,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import {
+  CmsStructureConfig,
   provideDefaultConfig,
   provideDefaultConfigFactory,
 } from '@spartacus/core';
@@ -34,6 +35,7 @@ export function defaultCartComponentsConfig() {
           'CartTotalsComponent',
           'SaveForLaterComponent',
           'ClearCartComponent',
+          'BundleEditComponent',
         ],
       },
       [MINI_CART_FEATURE]: {
@@ -72,12 +74,44 @@ export function defaultCartComponentsConfig() {
           },
         },
       },
+      {
+        // @ts-ignore
+        path: null,
+        canActivate: [CmsPageGuard],
+        component: PageLayoutComponent,
+        data: {
+          cxRoute: 'bundleEdit',
+          pageLabel: '/bundleEdit',
+        },
+      },
     ]),
   ],
   providers: [
     provideDefaultConfigFactory(defaultCartComponentsConfig),
     provideDefaultConfig(defaultCartConfig),
     provideDefaultConfig(defaultCartRoutingConfig),
+    provideDefaultConfig(<CmsStructureConfig>{
+      cmsStructure: {
+        pages: [
+          {
+            pageId: '/bundleEdit',
+            ignoreBackend: true,
+            template: 'ContentPage1Template',
+            slots: {
+              Section2A: {
+                componentIds: ['BundleEditComponent'],
+              },
+            },
+          },
+        ],
+        components: {
+          BundleEditComponent: {
+            typeCode: 'BundleEditComponent',
+            flexType: 'BundleEditComponent',
+          },
+        },
+      },
+    }),
   ],
 })
 export class CartBaseRootModule {}

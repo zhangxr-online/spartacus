@@ -33,7 +33,6 @@ export class HierarchyNodeCollapsibleComponent<T> {
   }
 
   onItemEdit(itemNumber: any): void {
-     // TODO: Implement edit Bundle in future Integration
     if (this.options.onItemEdit) {
       this.options.onItemEdit(itemNumber);
     }

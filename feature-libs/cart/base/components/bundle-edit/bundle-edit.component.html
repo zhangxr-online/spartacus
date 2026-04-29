@@ -1,0 +1,157 @@
+<ng-container *ngIf="searchResults$ | async as model">
+  <!-- Breadcrumb -->
+  <nav class="cx-bundle-edit-breadcrumb">
+    <a (click)="goBack()" class="cx-action-link">
+      {{ 'bundleEdit.home' | cxTranslate }}
+    </a>
+    <span> / </span>
+    <span>{{ model.freeTextSearch || '' }}</span>
+  </nav>
+
+  <!-- Title -->
+  <h2 class="cx-bundle-edit-title">
+    {{ 'bundleEdit.title' | cxTranslate: {
+      count: model.pagination?.totalResults || 0,
+      componentName: model.freeTextSearch || ''
+    } }}
+  </h2>
+
+  <div class="cx-bundle-edit-content">
+    <!-- Left: Facet navigation -->
+    <aside class="cx-bundle-edit-facets" *ngIf="model.facets?.length">
+      <section class="inner">
+        <div class="list-header">
+          <h4>{{ 'productList.filterBy.label' | cxTranslate }}</h4>
+        </div>
+
+        <!-- Active facets -->
+        <div class="cx-bundle-active-facets" *ngIf="model.breadcrumbs?.length">
+          <a
+            *ngFor="let breadcrumb of model.breadcrumbs"
+            (click)="toggleFacet(breadcrumb.removeQuery?.query?.value || '')"
+            class="cx-bundle-active-facet-item"
+          >
+            <span>{{ breadcrumb.facetValueName }}</span>
+            <cx-icon [type]="iconTypes.CLOSE"></cx-icon>
+          </a>
+        </div>
+
+        <!-- Facet groups -->
+        <div
+          *ngFor="let facet of model.facets"
+          class="cx-facet-group"
+          [class.multi-select]="facet.multiSelect"
+        >
+          <button
+            class="heading"
+            (click)="toggleFacetGroup(facet)"
+            [attr.aria-expanded]="isFacetExpanded(facet)"
+          >
+            {{ facet.name }}
+            <cx-icon class="collapse-icon" [type]="iconTypes.COLLAPSE" *ngIf="isFacetExpanded(facet)"></cx-icon>
+            <cx-icon class="expand-icon" [type]="iconTypes.EXPAND" *ngIf="!isFacetExpanded(facet)"></cx-icon>
+          </button>
+
+          <div *ngIf="isFacetExpanded(facet)">
+            <a
+              *ngFor="let value of facet.values | slice:0:getFacetVisibleCount(facet)"
+              (click)="toggleFacet(value.query?.query?.value || '')"
+              class="value"
+              [class.selected]="value.selected"
+            >
+              <span>{{ value.name }}<span class="count">{{ value.count }}</span></span>
+            </a>
+
+            <div class="more" *ngIf="facet.values && facet.values.length > getTopValueCount(facet)">
+              <button
+                *ngIf="getFacetVisibleCount(facet) > getTopValueCount(facet)"
+                (click)="showLessFacetValues(facet)"
+                class="cx-action-link"
+              >
+                {{ 'productList.showLess' | cxTranslate }}
+              </button>
+              <button
+                *ngIf="getFacetVisibleCount(facet) < facet.values.length"
+                (click)="showMoreFacetValues(facet)"
+                class="cx-action-link"
+              >
+                {{ 'productList.showMore' | cxTranslate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right: Product list -->
+    <section class="cx-bundle-edit-results">
+      <!-- Sorting top -->
+      <div class="cx-sorting top">
+        <div class="row">
+          <label class="form-group cx-sort-dropdown col-12 col-lg-4 mr-auto">
+            <span>{{ 'productList.sortBy' | cxTranslate }}</span>
+            <cx-sorting
+              [sortOptions]="model.sorts"
+              (sortListEvent)="sortList($event)"
+              [selectedOption]="model.pagination?.sort"
+              [ariaLabel]="'productList.sortResults' | cxTranslate"
+              ariaControls="bundle-product-results-list"
+              placeholder="{{ 'productList.sortBy' | cxTranslate }}"
+            ></cx-sorting>
+          </label>
+          <div class="col-auto">
+            <div class="cx-pagination">
+              <cx-pagination
+                [pagination]="model.pagination"
+                (viewPageEvent)="changePage($event)"
+              ></cx-pagination>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div *ngIf="loading$ | async" class="cx-spinner">
+        <cx-spinner></cx-spinner>
+      </div>
+
+      <!-- Product list -->
+      <div
+        id="bundle-product-results-list"
+        class="cx-product-container"
+        *ngIf="!(loading$ | async)"
+      >
+        <cx-product-list-item
+          *ngFor="let product of model.products"
+          [product]="product"
+          class="cx-product-search-list"
+        ></cx-product-list-item>
+      </div>
+
+      <!-- Sorting bottom -->
+      <div class="cx-sorting bottom" *ngIf="model.pagination && model.pagination.totalPages! > 1">
+        <div class="row">
+          <label class="form-group cx-sort-dropdown col-12 col-lg-4 mr-auto">
+            <span>{{ 'productList.sortBy' | cxTranslate }}</span>
+            <cx-sorting
+              [sortOptions]="model.sorts"
+              (sortListEvent)="sortList($event)"
+              [selectedOption]="model.pagination?.sort"
+              [ariaLabel]="'productList.sortResults' | cxTranslate"
+              ariaControls="bundle-product-results-list"
+              placeholder="{{ 'productList.sortBy' | cxTranslate }}"
+            ></cx-sorting>
+          </label>
+          <div class="col-auto">
+            <div class="cx-pagination">
+              <cx-pagination
+                [pagination]="model.pagination"
+                (viewPageEvent)="changePage($event)"
+              ></cx-pagination>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</ng-container>

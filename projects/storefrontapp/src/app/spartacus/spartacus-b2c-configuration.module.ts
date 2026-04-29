@@ -6,7 +6,7 @@
 
 import { NgModule } from '@angular/core';
 import { CartConfig } from '@spartacus/cart/base/root';
-import { provideConfig, SiteContextConfig } from '@spartacus/core';
+import { AuthConfig, provideConfig, SiteContextConfig } from '@spartacus/core';
 import {
   defaultCmsContentProviders,
   layoutConfig,
@@ -30,6 +30,22 @@ const baseSite = environment.epdVisualization
 
 @NgModule({
   providers: [
+    provideConfig(<AuthConfig>{
+      authentication: {
+        client_id: 'mobile_android',
+        client_secret: 'secret',
+        OAuthLibConfig: {
+          responseType: 'code',
+          disablePKCE: false,
+          oidc: false,
+          scope: '',
+          customTokenParameters: ['token_type'],
+          strictDiscoveryDocumentValidation: false,
+          skipIssuerCheck: true,
+          clearHashAfterLogin: false,
+        },
+      },
+    }),
     provideConfig(layoutConfig),
     provideConfig(mediaConfig),
     ...defaultCmsContentProviders,

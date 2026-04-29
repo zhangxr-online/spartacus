@@ -71,5 +71,14 @@
     "pricingError": "Configurator pricing is currently not available. Checkout/quote submission is not possible. Please try again later.",
     "unresolvableIssues": "The product configuration requires additional entries in the back end. As a result, you cannot proceed. Please contact support.",
     "inProgress": "Processing"
+  },
+  "bundleEdit": {
+    "home": "Home",
+    "title": "{{count}} Results For {{componentName}}",
+    "filterBy": "Filter by",
+    "sortBy": "Sort By",
+    "productsFound": "{{count}} Products Found",
+    "select": "Select",
+    "backToCart": "Back to Cart"
   }
 }
